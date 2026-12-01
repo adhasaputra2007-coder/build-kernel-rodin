@@ -36,11 +36,6 @@ jobs:
         run: |
           cd ~/gki-build/common
           curl -LSs "https://raw.githubusercontent.com/KOWX712/KernelSU/master/kernel/setup.sh" | bash -s master
-          
-          # Aktifkan KPROBES agar KowSU mode GKI berfungsi penuh
-          echo "CONFIG_KPROBES=y" >> arch/arm64/configs/gki_defconfig
-          echo "CONFIG_HAVE_KPROBES=y" >> arch/arm64/configs/gki_defconfig
-          echo "CONFIG_KPROBE_EVENTS=y" >> arch/arm64/configs/gki_defconfig
 
       - name: Spoofing Identitas Kernel Ori POCO X7 Pro
         run: |
