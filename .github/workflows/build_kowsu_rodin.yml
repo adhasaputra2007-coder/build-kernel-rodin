@@ -30,8 +30,7 @@ jobs:
       - name: Checkout Commit Spesifik 6.6.89 (g8e4be6b47e40)
         run: |
           cd ~/gki-build/common
-          git fetch --depth=500 origin android15-6.6 || git fetch --unshallow origin
-          git checkout 8e4be6b47e40 || echo "Menggunakan HEAD branch jika commit spesifik di-prune"
+          git fetch aosp 8e4be6b47e40 --depth=1 && git checkout FETCH_HEAD || echo "Menggunakan HEAD android15-6.6"
 
       - name: Integrasi KowSU (KOWX712) & Aktifkan KPROBES
         run: |
