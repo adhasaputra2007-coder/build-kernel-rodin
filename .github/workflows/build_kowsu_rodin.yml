@@ -61,7 +61,7 @@ jobs:
           export KBUILD_BUILD_HOST="build-host"
           export KBUILD_BUILD_VERSION="1"
           export KBUILD_BUILD_TIMESTAMP="Fri Sep 19 15:34:56 UTC 2025"
-          tools/bazel run --config=fast //common:kernel_aarch64_dist -- --dist_dir=out/dist
+          tools/bazel build --config=fast //common:kernel_aarch64
 
       - name: Kemas ke AnyKernel3 untuk POCO X7 Pro (rodin)
         run: |
@@ -71,7 +71,7 @@ jobs:
           cd AnyKernel3
           rm -rf .git README.md
 
-          cp ~/gki-build/out/dist/Image ./Image
+          cp $(find ~/gki-build/bazel-bin/common/kernel_aarch64 -name "Image" | head -n 1) ./Image
 
           cat << 'EOF' > anykernel.sh
           ### AnyKernel3 Ramdisk Mod Script
