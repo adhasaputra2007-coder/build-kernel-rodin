@@ -24,7 +24,7 @@ jobs:
           mkdir -p ~/gki-build && cd ~/gki-build
           git config --global user.name "kleaf"
           git config --global user.email "kleaf@build-host"
-          repo init -u https://googlesource.com -b common-android15-6.6 --depth=1
+          repo init -u https://android.googlesource.com/kernel/manifest -b common-android15-6.6 --depth=1
           repo sync -c -j$(nproc) --no-tags
 
       - name: Checkout Commit Spesifik 6.6.89 (g8e4be6b47e40)
@@ -36,7 +36,7 @@ jobs:
       - name: Integrasi KowSU (KOWX712) & Aktifkan KPROBES
         run: |
           cd ~/gki-build/common
-          curl -LSs "https://githubusercontent.com" | bash -s master
+          curl -LSs "https://raw.githubusercontent.com/KOWX712/KernelSU/master/kernel/setup.sh" | bash -s master
           
           # Aktifkan KPROBES agar KowSU mode GKI berfungsi penuh
           echo "CONFIG_KPROBES=y" >> arch/arm64/configs/gki_defconfig
@@ -71,8 +71,9 @@ jobs:
 
       - name: Kemas ke AnyKernel3 untuk POCO X7 Pro (rodin)
         run: |
-          cd ~
-          git clone --depth=1 https://github.com
+          cd -
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git
+         
           cd AnyKernel3
           rm -rf .git README.md
 
