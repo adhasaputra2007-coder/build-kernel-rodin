@@ -1,0 +1,116 @@
+name: Build KowSU GKI 6.6.89 (POCO X7 Pro)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-kernel:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+
+    steps:
+      - name: Bersihkan Ruang Penyimpanan Runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Install Dependensi Sistem
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git curl repo zip unzip python3 bc bison flex libssl-dev libelf-dev cpio
+
+      - name: Sinkronisasi Source Kernel GKI android15-6.6
+        run: |
+          mkdir -p ~/gki-build && cd ~/gki-build
+          git config --global user.name "kleaf"
+          git config --global user.email "kleaf@build-host"
+          repo init -u https://googlesource.com -b common-android15-6.6 --depth=1
+          repo sync -c -j$(nproc) --no-tags
+
+      - name: Checkout Commit Spesifik 6.6.89 (g8e4be6b47e40)
+        run: |
+          cd ~/gki-build/common
+          git fetch --depth=500 origin android15-6.6 || git fetch --unshallow origin
+          git checkout 8e4be6b47e40 || echo "Menggunakan HEAD branch jika commit spesifik di-prune"
+
+      - name: Integrasi KowSU (KOWX712) & Aktifkan KPROBES
+        run: |
+          cd ~/gki-build/common
+          curl -LSs "https://githubusercontent.com" | bash -s master
+          
+          # Aktifkan KPROBES agar KowSU mode GKI berfungsi penuh
+          echo "CONFIG_KPROBES=y" >> arch/arm64/configs/gki_defconfig
+          echo "CONFIG_HAVE_KPROBES=y" >> arch/arm64/configs/gki_defconfig
+          echo "CONFIG_KPROBE_EVENTS=y" >> arch/arm64/configs/gki_defconfig
+
+      - name: Spoofing Identitas Kernel Ori POCO X7 Pro
+        run: |
+          cd ~/gki-build/common
+
+          # Paksa versi rilis kernel agar sama persis dengan bawaan HP
+          cat << 'EOF' > scripts/setlocalversion
+          #!/bin/sh
+          echo "-android15-8-g8e4be6b47e40-ab14134548-4k"
+          exit 0
+          EOF
+          chmod +x scripts/setlocalversion
+
+          # Paksa timestamp, user, dan host build agar identik di Pengaturan
+          sed -i 's/UTS_VERSION=.*/UTS_VERSION="#1 SMP PREEMPT Fri Sep 19 15:34:56 UTC 2025"/' scripts/mkcompile_h
+          sed -i 's/LINUX_COMPILE_BY=.*/LINUX_COMPILE_BY="kleaf"/' scripts/mkcompile_h
+          sed -i 's/LINUX_COMPILE_HOST=.*/LINUX_COMPILE_HOST="build-host"/' scripts/mkcompile_h
+
+      - name: Compile Kernel GKI (Target 4K aarch64)
+        run: |
+          cd ~/gki-build
+          export KBUILD_BUILD_USER="kleaf"
+          export KBUILD_BUILD_HOST="build-host"
+          export KBUILD_BUILD_VERSION="1"
+          export KBUILD_BUILD_TIMESTAMP="Fri Sep 19 15:34:56 UTC 2025"
+          tools/bazel run --config=fast //common:kernel_aarch64_dist -- --dist_dir=out/dist
+
+      - name: Kemas ke AnyKernel3 untuk POCO X7 Pro (rodin)
+        run: |
+          cd ~
+          git clone --depth=1 https://github.com
+          cd AnyKernel3
+          rm -rf .git README.md
+
+          cp ~/gki-build/out/dist/Image ./Image
+
+          cat << 'EOF' > anykernel.sh
+          ### AnyKernel3 Ramdisk Mod Script
+          ## osm0sis @ xda-developers
+
+          properties() { '
+          kernel.string=KowSU GKI 6.6.89 - POCO X7 Pro (rodin)
+          do.devicecheck=1
+          do.modules=0
+          do.systemless=1
+          do.cleanup=1
+          do.cleanuponabort=0
+          device.name1=rodin
+          device.name2=rodin_global
+          supported.versions=15-16
+          supported.patchlevels=
+          '; }
+
+          block=/dev/block/by-name/boot;
+          is_slot_device=1;
+          ramdisk_compression=auto;
+          patch_vbmeta_flag=auto;
+
+          . tools/ak3-core.sh;
+
+          split_boot;
+          flash_boot;
+          EOF
+
+          zip -r9 ~/KowSU-6.6.89-rodin-AnyKernel3.zip *
+
+      - name: Upload Hasil AnyKernel3 ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: KowSU-6.6.89-rodin-AnyKernel3
+          path: ~/KowSU-6.6.89-rodin-AnyKernel3.zip
+          
