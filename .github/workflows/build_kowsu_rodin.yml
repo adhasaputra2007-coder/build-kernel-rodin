@@ -65,7 +65,7 @@ jobs:
 
       - name: Kemas ke AnyKernel3 untuk POCO X7 Pro (rodin)
         run: |
-          cd -
+          cd ~
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git
          
           cd AnyKernel3
